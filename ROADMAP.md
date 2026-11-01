@@ -192,6 +192,26 @@ Help interpret habit data rather than only store and display it.
 - Compare against the previous period.
 - Highlight meaningful changes.
 - Surface useful context from notes where appropriate.
+- Explore a long-term habit-strength indicator based on smoothed consistency,
+  inspired by Loop Habit Tracker, alongside existing period reports.
+
+### Open decisions — strength and quality
+
+These are research questions, not committed features for 0.6:
+
+- Decide whether to show three distinct metrics: existing `period_score`
+  (scores divided by evaluable days, with missing days contributing zero),
+  average quality of recorded entries, and long-term habit strength.
+- Define what counts as habit completion for strength: any recorded entry,
+  a score above zero, or an explicit completion state. A recorded score of
+  `0` must remain distinct from no entry.
+- Decide how missing entries (`null`) affect strength: missed completion,
+  unknown day, or neutral/ignored day. Avoid silently equating missing
+  records with explicitly recorded failures.
+- Choose how DAILY and WEEKLY cadences affect smoothing, history length,
+  and the initial score when little data exists.
+- Define behavior for retrospective edits, inactive habits, and recalculating
+  historical strength without introducing unnecessary stored state.
 
 Charts may be introduced when they genuinely improve understanding, but they
 are not a requirement by themselves.
