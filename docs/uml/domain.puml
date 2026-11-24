@@ -1,0 +1,39 @@
+@startuml
+
+title Habit Tracker - Domain Model
+
+record Habit {
+  - HabitId id
+  - String name
+  - HabitCadence cadence
+  - boolean active
+  - String scoringGuide
+}
+
+enum HabitCadence{
+ + DAILY
+ + WEEKLY
+}
+
+record HabitId{
+- String value
+}
+
+record StoredEntry{
+- double score
+- String note
+}
+
+record EntryKey{
+- LocalDate entryDate
+- String habit
+}
+
+record DateRange{
+- LocalDate startDate
+- LocalDate endDate
+}
+
+Habit --> "1" HabitCadence
+Habit --> "1" HabitId
+@enduml

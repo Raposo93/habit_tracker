@@ -1,0 +1,71 @@
+@startuml
+
+title Habit Tracker - Report Model
+
+record HabitReport{
+- ReportContext context
+- DateRange currentRange
+- DateRange previousRange
+- List<EntryReportRow> entries
+- List<HabitSummaryRow> summary
+- List<HabitScoringGuide> scoringGuides
+}
+
+record ReportContext{
+- String scoreScale
+- String weekDefinition
+- String missingScoreMeaning
+}
+
+record DateRange{
+- LocalDate startDate
+- LocalDate endDate
+}
+
+record EntryReportRow{
+- LocalDate date
+- String weekday
+- LocalDate weekStart
+- String habit
+- double score
+- String note
+}
+
+record HabitSummaryRow{
+- String habit
+- double previousPeriodScore
+- double currentPeriodScore
+- double delta
+- Trend trend
+- int previousRecordedDays
+- int previousMissingDays
+- int currentRecordedDays
+- int currentMissingDays
+}
+
+record HabitScoringGuide{
+- HabitId habitId
+- String habitName
+- String scoringGuide
+}
+
+enum Trend{
+IMPROVED
+WORSENED
+STABLE
+NO_BASELINE
+}
+
+record HabitId{
+- String value
+}
+
+HabitReport --> "1" ReportContext
+HabitReport --> "1" DateRange:currentRange
+HabitReport --> "1" DateRange:previousRange
+HabitReport --> "0..*" EntryReportRow
+HabitReport --> "0..*" HabitSummaryRow
+HabitReport --> "0..*" HabitScoringGuide
+HabitSummaryRow --> "1" Trend
+HabitScoringGuide --> "1" HabitId
+@enduml
