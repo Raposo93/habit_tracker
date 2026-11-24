@@ -60,3 +60,8 @@ token.pkl
 .DS_Store
 Thumbs.db
 *.log
+
+# Eclipse / Spring Tool Suite
+.classpath
+.project
+.settings/
