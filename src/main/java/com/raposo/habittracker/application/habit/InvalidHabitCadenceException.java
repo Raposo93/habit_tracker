@@ -1,16 +1,21 @@
 package com.raposo.habittracker.application.habit;
 
+import java.io.Serial;
+
 public class InvalidHabitCadenceException extends IllegalArgumentException {
 
-    private InvalidHabitCadenceException(String message) {
-        super(message);
-    }
+	@Serial
+	private static final long serialVersionUID = 1L;
 
-    public static InvalidHabitCadenceException missing() {
-        return new InvalidHabitCadenceException("Habit cadence cannot be null or blank");
-    }
+	private InvalidHabitCadenceException(String message) {
+		super(message);
+	}
 
-    public static InvalidHabitCadenceException unsupported(String cadence) {
-        return new InvalidHabitCadenceException("Unsupported habit cadence: " + cadence);
-    }
+	public static InvalidHabitCadenceException missing() {
+		return new InvalidHabitCadenceException("Habit cadence cannot be null or blank");
+	}
+
+	public static InvalidHabitCadenceException unsupported(String cadence) {
+		return new InvalidHabitCadenceException("Unsupported habit cadence: " + cadence);
+	}
 }
