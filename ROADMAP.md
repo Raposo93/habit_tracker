@@ -151,6 +151,21 @@ Review and understand habit data from the application.
 This milestone brings the existing reporting capabilities into a read-only
 frontend workflow.
 
+### Open decisions — weekly cadence
+
+Investigate weekly habit behavior before implementing the review frontend.
+These are research questions, not committed features for 0.5:
+
+- Explore fixed weekly schedules with a configurable weekday and flexible
+  schedules with one expected occurrence per week.
+- Define how both schedules appear in daily entry and support retrospective
+  corrections.
+- Decide how to prevent multiple weekly entries and distinguish a recorded
+  score of zero from a missing entry.
+- Define evaluable periods and scoring for weekly habits, including partial
+  weeks and comparisons with previous periods.
+- Investigate how schedule changes affect historical entries and reports.
+
 ### Done when
 
 - A weekly report can be viewed.
