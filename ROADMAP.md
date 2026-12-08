@@ -248,6 +248,8 @@ Make the application safe and predictable to operate over time.
 
 - Data can be backed up.
 - Backups can be restored.
+- Data integrity can be verified without manual database inspection.
+- Historical data can be exported in an open, portable format.
 - Errors are understandable.
 - Useful logs are available.
 - Data locations are documented.
