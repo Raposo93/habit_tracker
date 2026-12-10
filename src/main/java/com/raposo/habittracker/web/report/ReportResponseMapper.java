@@ -40,7 +40,7 @@ public class ReportResponseMapper {
         boolean noBaseline = row.trend() == Trend.NO_BASELINE;
 
         return new ReportResponse.HabitSummaryResponse(
-                row.habit(),
+                row.habitName(),
                 noBaseline ? null : row.previousPeriodScore(),
                 row.currentPeriodScore(),
                 noBaseline ? null : row.delta(),
@@ -54,7 +54,7 @@ public class ReportResponseMapper {
     private ReportResponse.EntryResponse toEntryResponse(EntryReportRow row) {
         return new ReportResponse.EntryResponse(
                 row.date(),
-                row.habit(),
+                row.habitName(),
                 row.score(),
                 row.note());
     }

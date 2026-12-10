@@ -4,6 +4,7 @@ import java.time.DateTimeException;
 
 import com.raposo.habittracker.application.GetHabitReportBetweenDatesUseCase;
 import com.raposo.habittracker.application.port.HabitEntryRepository;
+import com.raposo.habittracker.application.port.HabitRepository;
 import com.raposo.habittracker.cli.formatter.HabitReportFormatter;
 import com.raposo.habittracker.cli.formatter.MarkdownHabitReportFormatter;
 import com.raposo.habittracker.domain.DateRange;
@@ -11,7 +12,8 @@ import com.raposo.habittracker.domain.DateRange;
 public class CommandParser {
     public static Command parse(
             String[] args,
-            HabitEntryRepository entryRepository) {
+            HabitEntryRepository entryRepository,
+            HabitRepository habitRepository) {
         if (args.length == 0) {
             return new HelpCommand();
         }
@@ -29,7 +31,7 @@ public class CommandParser {
                     yield new HelpCommand();
                 }
 
-                GetHabitReportBetweenDatesUseCase getReport = new GetHabitReportBetweenDatesUseCase(entryRepository);
+                GetHabitReportBetweenDatesUseCase getReport = new GetHabitReportBetweenDatesUseCase(entryRepository, habitRepository);
 
                 HabitReportFormatter formatter = new MarkdownHabitReportFormatter();
 
@@ -41,7 +43,7 @@ public class CommandParser {
                     yield new HelpCommand();
                 }
 
-                GetHabitReportBetweenDatesUseCase getReport = new GetHabitReportBetweenDatesUseCase(entryRepository);
+                GetHabitReportBetweenDatesUseCase getReport = new GetHabitReportBetweenDatesUseCase(entryRepository, habitRepository);
 
                 HabitReportFormatter formatter = new MarkdownHabitReportFormatter();
 

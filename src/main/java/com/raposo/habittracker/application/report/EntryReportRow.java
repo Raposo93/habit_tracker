@@ -6,7 +6,7 @@ public record EntryReportRow(
         LocalDate date,
         String weekday,
         LocalDate weekStart,
-        String habit,
+        String habitName,
         double score,
         String note
 ) {

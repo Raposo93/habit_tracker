@@ -98,7 +98,7 @@ public class MarkdownHabitReportFormatter implements HabitReportFormatter {
                         row.date().toString(),
                         row.weekday(),
                         row.weekStart().toString(),
-                        row.habit(),
+                        row.habitName(),
                         formatScore(row.score()),
                         row.note()))
                 .toList();
@@ -111,7 +111,7 @@ public class MarkdownHabitReportFormatter implements HabitReportFormatter {
     private String formatSummaryTable(HabitReport report) {
         List<List<String>> rows = report.summary().stream()
                 .map(row -> List.of(
-                        row.habit(),
+                        row.habitName(),
                         formatPreviousPeriodScore(row),
                         formatScore(row.currentPeriodScore()),
                         formatDelta(row),

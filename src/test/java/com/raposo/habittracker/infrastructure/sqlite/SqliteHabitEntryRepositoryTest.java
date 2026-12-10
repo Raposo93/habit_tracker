@@ -16,210 +16,195 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.raposo.habittracker.domain.EntryKey;
 import com.raposo.habittracker.domain.HabitId;
 import com.raposo.habittracker.domain.StoredEntry;
 
 class SqliteHabitEntryRepositoryTest {
 
-    @TempDir
-    Path tempDir;
+	@TempDir
+	Path tempDir;
 
-    @Test
-    void givenEntriesWhenFindEarliestEntryDateThenReturnOldestDate() throws Exception {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+	@Test
+	void givenEntriesWhenFindEarliestEntryDateThenReturnOldestDate() throws Exception {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
 
-        insertEntry(dbPath, "sleep", "Sleep", "2026-06-10", 2.0);
-        insertEntry(dbPath, "exercise", "Exercise", "2026-06-08", 3.0);
-        insertEntry(dbPath, "review", "Review", "2026-06-09", 1.0);
+		insertEntry(dbPath, "sleep", "Sleep", "2026-06-10", 2.0);
+		insertEntry(dbPath, "exercise", "Exercise", "2026-06-08", 3.0);
+		insertEntry(dbPath, "review", "Review", "2026-06-09", 1.0);
 
-        Optional<LocalDate> result = repository.findEarliestEntryDate();
+		Optional<LocalDate> result = repository.findEarliestEntryDate();
 
-        assertEquals(Optional.of(LocalDate.of(2026, 6, 8)), result);
-    }
+		assertEquals(Optional.of(LocalDate.of(2026, 6, 8)), result);
+	}
 
-    @Test
-    void givenNoEntriesWhenFindEarliestEntryDateThenReturnEmpty() {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+	@Test
+	void givenNoEntriesWhenFindEarliestEntryDateThenReturnEmpty() {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
 
-        Optional<LocalDate> result = repository.findEarliestEntryDate();
+		Optional<LocalDate> result = repository.findEarliestEntryDate();
 
-        assertTrue(result.isEmpty());
-    }
+		assertTrue(result.isEmpty());
+	}
 
-    @Test
-    void givenEntriesOnDifferentDatesWhenFindEntriesByDateThenReturnSelectedDateByHabitId() throws Exception {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+	@Test
+	void givenEntriesOnDifferentDatesWhenFindEntriesByDateThenReturnSelectedDateByHabitId() throws Exception {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
 
-        insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 0.0, "Tired");
-        insertEntry(dbPath, "exercise", "Exercise", "2026-06-08", 3.0, "Strong");
-        insertEntry(dbPath, "review", "Review", "2026-06-09", 2.0, "Later");
+		insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 0.0, "Tired");
+		insertEntry(dbPath, "exercise", "Exercise", "2026-06-08", 3.0, "Strong");
+		insertEntry(dbPath, "review", "Review", "2026-06-09", 2.0, "Later");
 
-        Map<HabitId, StoredEntry> result = repository.findEntriesByDate(LocalDate.of(2026, 6, 8));
+		Map<HabitId, StoredEntry> result = repository.findEntriesByDate(LocalDate.of(2026, 6, 8));
 
-        assertEquals(
-                Map.of(
-                        HabitId.of("sleep"), new StoredEntry(0.0, "Tired"),
-                        HabitId.of("exercise"), new StoredEntry(3.0, "Strong")),
-                result);
-    }
+		assertEquals(Map.of(HabitId.of("sleep"), new StoredEntry(0.0, "Tired"), HabitId.of("exercise"),
+				new StoredEntry(3.0, "Strong")), result);
+	}
 
-    @Test
-    void givenMatchingHabitAndDateWhenFindEntryThenReturnStoredEntry() throws Exception {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+	@Test
+	void givenMatchingHabitAndDateWhenFindEntryThenReturnStoredEntry() throws Exception {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
 
-        insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 0.0, "Tired");
+		insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 0.0, "Tired");
 
-        Optional<StoredEntry> result = repository.findEntry(
-                LocalDate.of(2026, 6, 8),
-                HabitId.of("sleep"));
+		Optional<StoredEntry> result = repository.findEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep"));
 
-        assertEquals(Optional.of(new StoredEntry(0.0, "Tired")), result);
-    }
+		assertEquals(Optional.of(new StoredEntry(0.0, "Tired")), result);
+	}
 
-    @Test
-    void givenNoMatchingHabitAndDateWhenFindEntryThenReturnEmpty() throws Exception {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+	@Test
+	void givenNoMatchingHabitAndDateWhenFindEntryThenReturnEmpty() throws Exception {
+	    Path dbPath = tempDir.resolve("habit_tracker.db");
+	    SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
 
-        insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 2.0);
+	    insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 2.0);
 
-        Optional<StoredEntry> result = repository.findEntry(
-                LocalDate.of(2026, 6, 9),
-                HabitId.of("sleep"));
+	    Optional<StoredEntry> result = repository.findEntry(
+	            LocalDate.of(2026, 6, 9),
+	            HabitId.of("sleep"));
 
-        assertTrue(result.isEmpty());
-    }
+	    assertTrue(result.isEmpty());
+	}
 
-    @Test
-    void givenMissingEntryWhenCreateEntryThenPersistItByHabitId() throws Exception {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
-        insertHabit(dbPath, "sleep", "Sleep");
+	@Test
+	void givenMissingEntryWhenCreateEntryThenPersistItByHabitId() throws Exception {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+		insertHabit(dbPath, "sleep", "Sleep");
 
-        boolean created = repository.createEntry(
-                LocalDate.of(2026, 6, 8),
-                HabitId.of("sleep"),
-                new StoredEntry(3.0, "Rested"));
+		boolean created = repository.createEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep"),
+				new StoredEntry(3.0, "Rested"));
 
-        assertTrue(created);
-        assertEquals(
-                Optional.of(new StoredEntry(3.0, "Rested")),
-                repository.findEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep")));
-    }
+		assertTrue(created);
+		assertEquals(Optional.of(new StoredEntry(3.0, "Rested")),
+				repository.findEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep")));
+	}
 
-    @Test
-    void givenExistingEntryWhenCreateEntryThenDoNotOverwriteIt() throws Exception {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
-        insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 2.0, "Original");
+	@Test
+	void givenExistingEntryWhenCreateEntryThenDoNotOverwriteIt() throws Exception {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+		insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 2.0, "Original");
 
-        boolean created = repository.createEntry(
-                LocalDate.of(2026, 6, 8),
-                HabitId.of("sleep"),
-                new StoredEntry(3.0, "Replacement"));
+		boolean created = repository.createEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep"),
+				new StoredEntry(3.0, "Replacement"));
 
-        assertFalse(created);
-        assertEquals(
-                Optional.of(new StoredEntry(2.0, "Original")),
-                repository.findEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep")));
-    }
+		assertFalse(created);
+		assertEquals(Optional.of(new StoredEntry(2.0, "Original")),
+				repository.findEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep")));
+	}
 
-    @Test
-    void givenUnknownHabitWhenCreateEntryThenPropagatePersistenceFailure() {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+	@Test
+	void givenUnknownHabitWhenCreateEntryThenPropagatePersistenceFailure() {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
 
-        IllegalStateException exception = assertThrows(
-                IllegalStateException.class,
-                () -> repository.createEntry(
-                        LocalDate.of(2026, 6, 8),
-                        HabitId.of("unknown"),
-                        new StoredEntry(3.0, "")));
+		IllegalStateException exception = assertThrows(IllegalStateException.class, () -> repository
+				.createEntry(LocalDate.of(2026, 6, 8), HabitId.of("unknown"), new StoredEntry(3.0, "")));
 
-        assertEquals("Failed to create entry", exception.getMessage());
-    }
+		assertEquals("Failed to create entry", exception.getMessage());
+	}
 
-    @Test
-    void givenExistingEntryWhenUpdateEntryThenReplaceStoredValues() throws Exception {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
-        insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 2.0, "Original");
+	@Test
+	void givenExistingEntryWhenUpdateEntryThenReplaceStoredValues() throws Exception {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+		insertEntry(dbPath, "sleep", "Sleep", "2026-06-08", 2.0, "Original");
 
-        boolean updated = repository.updateEntry(
-                LocalDate.of(2026, 6, 8),
-                HabitId.of("sleep"),
-                new StoredEntry(3.0, "Corrected"));
+		boolean updated = repository.updateEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep"),
+				new StoredEntry(3.0, "Corrected"));
 
-        assertTrue(updated);
-        assertEquals(
-                Optional.of(new StoredEntry(3.0, "Corrected")),
-                repository.findEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep")));
-    }
+		assertTrue(updated);
+		assertEquals(Optional.of(new StoredEntry(3.0, "Corrected")),
+				repository.findEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep")));
+	}
 
-    @Test
-    void givenMissingEntryWhenUpdateEntryThenDoNotCreateIt() throws Exception {
-        Path dbPath = tempDir.resolve("habit_tracker.db");
-        SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
-        insertHabit(dbPath, "sleep", "Sleep");
+	@Test
+	void givenMissingEntryWhenUpdateEntryThenDoNotCreateIt() throws Exception {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+		insertHabit(dbPath, "sleep", "Sleep");
 
-        boolean updated = repository.updateEntry(
-                LocalDate.of(2026, 6, 8),
-                HabitId.of("sleep"),
-                new StoredEntry(3.0, "Corrected"));
+		boolean updated = repository.updateEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep"),
+				new StoredEntry(3.0, "Corrected"));
 
-        assertFalse(updated);
-        assertTrue(repository.findEntry(
-                LocalDate.of(2026, 6, 8),
-                HabitId.of("sleep")).isEmpty());
-    }
+		assertFalse(updated);
+		assertTrue(repository.findEntry(LocalDate.of(2026, 6, 8), HabitId.of("sleep")).isEmpty());
+	}
 
-    private static void insertEntry(
-            Path dbPath,
-            String habitId,
-            String habitName,
-            String date,
-            double score) throws Exception {
-        insertEntry(dbPath, habitId, habitName, date, score, "");
-    }
+	@Test
+	void givenExistingEntryWhenFindEntriesThenKeyContainsHabitId() throws Exception {
+		Path dbPath = tempDir.resolve("habit_tracker.db");
+		SqliteHabitEntryRepository repository = new SqliteHabitEntryRepository(dbPath);
+		HabitId habitId = HabitId.of("sleep-id");
+		LocalDate entryDate = LocalDate.of(2026, 6, 8);
+		insertHabit(dbPath, habitId, "Sleep");
+		repository.createEntry(entryDate, habitId, new StoredEntry(3.0, "Rested"));
 
-    private static void insertEntry(
-            Path dbPath,
-            String habitId,
-            String habitName,
-            String date,
-            double score,
-            String note) throws Exception {
+		Map<EntryKey, StoredEntry> result = repository.findEntriesBetweenDates(entryDate, entryDate);
 
-        insertHabit(dbPath, habitId, habitName);
+		EntryKey entryKey = new EntryKey(entryDate, habitId);
+		assertTrue(result.containsKey(entryKey));
+		assertEquals(1, result.size());
+	}
 
-        try (
-                Connection connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
-                Statement statement = connection.createStatement()) {
+	private void insertHabit(Path dbPath, HabitId habitId, String habitName) throws Exception {
+		insertHabit(dbPath, habitId.value(), habitName);
+	}
 
-            statement.executeUpdate("""
-                    INSERT INTO habit_entries (date, habit_id, score, note)
-                    VALUES ('%s', '%s', %s, '%s')
-                    """.formatted(date, habitId, score, note));
-        }
-    }
+	private static void insertEntry(Path dbPath, String habitId, String habitName, String date, double score)
+			throws Exception {
+		insertEntry(dbPath, habitId, habitName, date, score, "");
+	}
 
-    private static void insertHabit(
-            Path dbPath,
-            String habitId,
-            String habitName) throws Exception {
+	private static void insertEntry(Path dbPath, String habitId, String habitName, String date, double score,
+			String note) throws Exception {
 
-        try (
-                Connection connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
-                Statement statement = connection.createStatement()) {
+		insertHabit(dbPath, habitId, habitName);
 
-            statement.executeUpdate("""
-                    INSERT INTO habits (id, name, cadence, active)
-                    VALUES ('%s', '%s', 'DAILY', 1)
-                    """.formatted(habitId, habitName));
-        }
-    }
+		try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
+				Statement statement = connection.createStatement()) {
+
+			statement.executeUpdate("""
+					INSERT INTO habit_entries (date, habit_id, score, note)
+					VALUES ('%s', '%s', %s, '%s')
+					""".formatted(date, habitId, score, note));
+		}
+	}
+
+	private static void insertHabit(Path dbPath, String habitId, String habitName) throws Exception {
+
+		try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
+				Statement statement = connection.createStatement()) {
+
+			statement.executeUpdate("""
+					INSERT INTO habits (id, name, cadence, active)
+					VALUES ('%s', '%s', 'DAILY', 1)
+					""".formatted(habitId, habitName));
+		}
+	}
 }

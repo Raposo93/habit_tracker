@@ -37,10 +37,9 @@ public class SqliteHabitEntryRepository implements HabitEntryRepository {
             LocalDate endDate) {
 
         String sql = """
-                SELECT e.date, h.name AS habit, e.score, e.note
-                FROM habit_entries e
-                JOIN habits h ON h.id = e.habit_id
-                WHERE e.date BETWEEN ? AND ?
+                SELECT date, habit_id, score, note
+                FROM habit_entries
+                WHERE date BETWEEN ? AND ?
                 """;
 
         Map<EntryKey, StoredEntry> entries = new HashMap<>();
@@ -55,12 +54,12 @@ public class SqliteHabitEntryRepository implements HabitEntryRepository {
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     LocalDate entryDate = LocalDate.parse(resultSet.getString("date"));
-                    String habit = resultSet.getString("habit");
+                    HabitId habitId = HabitId.of(resultSet.getString("habit_id"));
                     double score = resultSet.getDouble("score");
                     String note = resultSet.getString("note");
 
                     entries.put(
-                            new EntryKey(entryDate, habit),
+                            new EntryKey(entryDate, habitId),
                             new StoredEntry(score, note));
                 }
             }

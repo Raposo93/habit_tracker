@@ -18,204 +18,146 @@ import com.raposo.habittracker.application.report.ReportContext;
 import com.raposo.habittracker.application.report.Trend;
 import com.raposo.habittracker.domain.DateRange;
 import com.raposo.habittracker.domain.EntryKey;
+import com.raposo.habittracker.domain.Habit;
+import com.raposo.habittracker.domain.HabitId;
 import com.raposo.habittracker.domain.StoredEntry;
 
 public class HabitReportBuilder {
 
-        public HabitReport build(
-                        Map<EntryKey, StoredEntry> currentEntries,
-                        DateRange currentRange,
-                        Map<EntryKey, StoredEntry> previousEntries,
-                        DateRange previousRange,
-                        Optional<LocalDate> trackingStartDate) {
-                ReportContext context = new ReportContext(
-                                "0 = bad, 1 = weak, 2 = acceptable, 3 = good",
-                                "Week starts on Monday and ends on Sunday",
-                                "Missing entry means no stored data; period score treats it as 0");
+	public HabitReport build(Map<HabitId, Habit> habitsById, Map<EntryKey, StoredEntry> currentEntries,
+			DateRange currentRange, Map<EntryKey, StoredEntry> previousEntries, DateRange previousRange,
+			Optional<LocalDate> trackingStartDate) {
+		ReportContext context = new ReportContext("0 = bad, 1 = weak, 2 = acceptable, 3 = good",
+				"Week starts on Monday and ends on Sunday",
+				"Missing entry means no stored data; period score treats it as 0");
 
-                List<EntryReportRow> entryRows = currentEntries.entrySet().stream()
-                                .sorted(Comparator
-                                                .comparing((Map.Entry<EntryKey, StoredEntry> entry) -> entry.getKey()
-                                                                .entryDate())
-                                                .thenComparing(entry -> entry.getKey().habit()))
-                                .map(entry -> toEntryReportRow(entry.getKey(), entry.getValue()))
-                                .toList();
+		List<EntryReportRow> entryRows = currentEntries.entrySet().stream()
+				.sorted(Comparator.comparing((Map.Entry<EntryKey, StoredEntry> entry) -> entry.getKey().entryDate())
+						.thenComparing(entry -> {
+							HabitId habitId = entry.getKey().habitId();
+							return resolveHabitName(habitsById, habitId);
+						}))
+				.map(entry -> {
+					HabitId habitId = entry.getKey().habitId();
+					String habitName = resolveHabitName(habitsById, habitId);
+					return toEntryReportRow(entry.getKey(), entry.getValue(), habitName);
+				}).toList();
 
-                List<HabitSummaryRow> summaryRows = buildSummaryRows(
-                                currentEntries,
-                                currentRange,
-                                previousEntries,
-                                previousRange,
-                                trackingStartDate);
-                return new HabitReport(context,
-                                currentRange,
-                                previousRange,
-                                entryRows,
-                                summaryRows);
-        }
+		List<HabitSummaryRow> summaryRows = buildSummaryRows(currentEntries, currentRange, previousEntries,
+				previousRange, trackingStartDate, habitsById);
+		return new HabitReport(context, currentRange, previousRange, entryRows, summaryRows);
+	}
 
-        private EntryReportRow toEntryReportRow(EntryKey key, StoredEntry entry) {
-                LocalDate entryDate = key.entryDate();
+	private String resolveHabitName(Map<HabitId, Habit> habitsById, HabitId habitId) {
+		Habit habit = habitsById.get(habitId);
+		if (habit == null) {
+			throw new IllegalStateException("habitId: " + habitId + " not found in created Habits");
+		}
+		return habit.name();
+	}
 
-                String weekday = entryDate.getDayOfWeek()
-                                .getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+	private EntryReportRow toEntryReportRow(EntryKey key, StoredEntry entry, String habitName) {
+		LocalDate entryDate = key.entryDate();
 
-                LocalDate weekStart = entryDate.with(
-                                TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+		String weekday = entryDate.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
 
-                return new EntryReportRow(
-                                entryDate,
-                                weekday,
-                                weekStart,
-                                key.habit(),
-                                entry.score(),
-                                entry.note());
-        }
+		LocalDate weekStart = entryDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
-        private List<HabitSummaryRow> buildSummaryRows(
-                        Map<EntryKey, StoredEntry> currentEntries,
-                        DateRange currentRange,
-                        Map<EntryKey, StoredEntry> previousEntries,
-                        DateRange previousRange,
-                        Optional<LocalDate> trackingStartDate) {
-                return Stream.concat(
-                                currentEntries.keySet().stream(),
-                                previousEntries.keySet().stream())
-                                .map(EntryKey::habit)
-                                .distinct()
-                                .sorted()
-                                .map(habit -> toHabitSummaryRow(
-                                                habit,
-                                                currentEntries,
-                                                currentRange,
-                                                previousEntries,
-                                                previousRange,
-                                                trackingStartDate))
-                                .toList();
-        }
+		return new EntryReportRow(entryDate, weekday, weekStart, habitName, entry.score(), entry.note());
+	}
 
-        private HabitSummaryRow toHabitSummaryRow(
-                        String habit,
-                        Map<EntryKey, StoredEntry> currentEntries,
-                        DateRange currentRange,
-                        Map<EntryKey, StoredEntry> previousEntries,
-                        DateRange previousRange,
-                        Optional<LocalDate> trackingStartDate) {
+	private List<HabitSummaryRow> buildSummaryRows(Map<EntryKey, StoredEntry> currentEntries, DateRange currentRange,
+			Map<EntryKey, StoredEntry> previousEntries, DateRange previousRange, Optional<LocalDate> trackingStartDate,
+			Map<HabitId, Habit> habitsById) {
+		return Stream.concat(currentEntries.keySet().stream(), previousEntries.keySet().stream()).map(EntryKey::habitId)
+				.distinct().sorted(
+						Comparator.comparing(habitId -> resolveHabitName(habitsById, habitId))
+						).map(habitId -> {
+					String habitName = resolveHabitName(habitsById, habitId);
+					return toHabitSummaryRow(habitId, currentEntries, currentRange, previousEntries, previousRange,
+							trackingStartDate, habitName);
+				}).toList();
+	}
 
-                int previousEvaluableDays = evaluableDays(previousRange, trackingStartDate);
-                int currentEvaluableDays = evaluableDays(currentRange, trackingStartDate);
+	private HabitSummaryRow toHabitSummaryRow(HabitId habitId, Map<EntryKey, StoredEntry> currentEntries,
+			DateRange currentRange, Map<EntryKey, StoredEntry> previousEntries, DateRange previousRange,
+			Optional<LocalDate> trackingStartDate, String habitName) {
 
-                double previousPeriodScore = periodScoreForHabit(
-                                habit,
-                                previousEntries,
-                                trackingStartDate,
-                                previousEvaluableDays);
+		int previousEvaluableDays = evaluableDays(previousRange, trackingStartDate);
+		int currentEvaluableDays = evaluableDays(currentRange, trackingStartDate);
 
-                double currentPeriodScore = periodScoreForHabit(
-                                habit,
-                                currentEntries,
-                                trackingStartDate,
-                                currentEvaluableDays);
+		double previousPeriodScore = periodScoreForHabit(habitId, previousEntries, trackingStartDate,
+				previousEvaluableDays);
 
-                int previousRecordedDays = recordedDaysForHabit(
-                                habit,
-                                previousEntries,
-                                trackingStartDate);
-                int previousMissingDays = previousEvaluableDays - previousRecordedDays;
+		double currentPeriodScore = periodScoreForHabit(habitId, currentEntries, trackingStartDate,
+				currentEvaluableDays);
 
-                int currentRecordedDays = recordedDaysForHabit(
-                                habit,
-                                currentEntries,
-                                trackingStartDate);
-                int currentMissingDays = currentEvaluableDays - currentRecordedDays;
+		int previousRecordedDays = recordedDaysForHabit(habitId, previousEntries, trackingStartDate);
+		int previousMissingDays = previousEvaluableDays - previousRecordedDays;
 
-                boolean hasBaseline = trackingStartDate
-                                .map(startDate -> previousEvaluableDays > 0)
-                                .orElse(previousRecordedDays > 0);
+		int currentRecordedDays = recordedDaysForHabit(habitId, currentEntries, trackingStartDate);
+		int currentMissingDays = currentEvaluableDays - currentRecordedDays;
 
-                double delta = hasBaseline
-                                ? currentPeriodScore - previousPeriodScore
-                                : 0;
+		boolean hasBaseline = trackingStartDate.map(startDate -> previousEvaluableDays > 0)
+				.orElse(previousRecordedDays > 0);
 
-                return new HabitSummaryRow(
-                                habit,
-                                previousPeriodScore,
-                                currentPeriodScore,
-                                delta,
-                                trendFrom(delta, hasBaseline),
-                                previousRecordedDays,
-                                previousMissingDays,
-                                currentRecordedDays,
-                                currentMissingDays);
-        }
+		double delta = hasBaseline ? currentPeriodScore - previousPeriodScore : 0;
 
-        private double periodScoreForHabit(
-                        String habit,
-                        Map<EntryKey, StoredEntry> entries,
-                        Optional<LocalDate> trackingStartDate,
-                        int evaluableDays) {
-                if (evaluableDays == 0) {
-                        return 0;
-                }
+		return new HabitSummaryRow(habitName, previousPeriodScore, currentPeriodScore, delta,
+				trendFrom(delta, hasBaseline), previousRecordedDays, previousMissingDays, currentRecordedDays,
+				currentMissingDays);
+	}
 
-                double totalScore = entries.entrySet().stream()
-                                .filter(entry -> entry.getKey().habit().equals(habit))
-                                .filter(entry -> isEvaluableDate(entry.getKey().entryDate(), trackingStartDate))
-                                .mapToDouble(entry -> entry.getValue().score())
-                                .sum();
+	private double periodScoreForHabit(HabitId habitId, Map<EntryKey, StoredEntry> entries,
+			Optional<LocalDate> trackingStartDate, int evaluableDays) {
+		if (evaluableDays == 0) {
+			return 0;
+		}
 
-                return totalScore / evaluableDays;
-        }
+		double totalScore = entries.entrySet().stream().filter(entry -> entry.getKey().habitId().equals(habitId))
+				.filter(entry -> isEvaluableDate(entry.getKey().entryDate(), trackingStartDate))
+				.mapToDouble(entry -> entry.getValue().score()).sum();
 
-        private int recordedDaysForHabit(
-                        String habit,
-                        Map<EntryKey, StoredEntry> entries,
-                        Optional<LocalDate> trackingStartDate) {
+		return totalScore / evaluableDays;
+	}
 
-                return (int) entries.keySet().stream()
-                                .filter(key -> key.habit().equals(habit))
-                                .filter(key -> isEvaluableDate(key.entryDate(), trackingStartDate))
-                                .count();
-        }
+	private int recordedDaysForHabit(HabitId habitId, Map<EntryKey, StoredEntry> entries,
+			Optional<LocalDate> trackingStartDate) {
 
-        private Trend trendFrom(double delta, boolean hasBaseline) {
-                if (!hasBaseline) {
-                        return Trend.NO_BASELINE;
-                }
+		return (int) entries.keySet().stream().filter(key -> key.habitId().equals(habitId))
+				.filter(key -> isEvaluableDate(key.entryDate(), trackingStartDate)).count();
+	}
 
-                if (delta > 0) {
-                        return Trend.IMPROVED;
-                }
+	private Trend trendFrom(double delta, boolean hasBaseline) {
+		if (!hasBaseline) {
+			return Trend.NO_BASELINE;
+		}
 
-                if (delta < 0) {
-                        return Trend.WORSENED;
-                }
+		if (delta > 0) {
+			return Trend.IMPROVED;
+		}
 
-                return Trend.STABLE;
-        }
+		if (delta < 0) {
+			return Trend.WORSENED;
+		}
 
-        private int evaluableDays(
-                        DateRange range,
-                        Optional<LocalDate> trackingStartDate) {
+		return Trend.STABLE;
+	}
 
-                LocalDate effectiveStartDate = trackingStartDate
-                                .filter(startDate -> startDate.isAfter(range.startDate()))
-                                .orElse(range.startDate());
+	private int evaluableDays(DateRange range, Optional<LocalDate> trackingStartDate) {
 
-                if (effectiveStartDate.isAfter(range.endDate())) {
-                        return 0;
-                }
+		LocalDate effectiveStartDate = trackingStartDate.filter(startDate -> startDate.isAfter(range.startDate()))
+				.orElse(range.startDate());
 
-                return (int) DateRange.of(effectiveStartDate, range.endDate())
-                                .daysInclusive();
-        }
+		if (effectiveStartDate.isAfter(range.endDate())) {
+			return 0;
+		}
 
-        private boolean isEvaluableDate(
-                        LocalDate date,
-                        Optional<LocalDate> trackingStartDate) {
+		return (int) DateRange.of(effectiveStartDate, range.endDate()).daysInclusive();
+	}
 
-                return trackingStartDate
-                                .map(startDate -> !date.isBefore(startDate))
-                                .orElse(true);
-        }
+	private boolean isEvaluableDate(LocalDate date, Optional<LocalDate> trackingStartDate) {
+
+		return trackingStartDate.map(startDate -> !date.isBefore(startDate)).orElse(true);
+	}
 }

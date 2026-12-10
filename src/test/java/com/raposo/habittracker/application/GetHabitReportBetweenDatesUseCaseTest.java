@@ -12,121 +12,155 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import com.raposo.habittracker.application.port.HabitEntryRepository;
+import com.raposo.habittracker.application.port.HabitRepository;
 import com.raposo.habittracker.application.report.HabitScoringGuide;
 import com.raposo.habittracker.application.report.HabitReport;
 import com.raposo.habittracker.application.report.HabitSummaryRow;
 import com.raposo.habittracker.domain.DateRange;
 import com.raposo.habittracker.domain.EntryKey;
+import com.raposo.habittracker.domain.Habit;
+import com.raposo.habittracker.domain.HabitCadence;
 import com.raposo.habittracker.domain.HabitId;
 import com.raposo.habittracker.domain.StoredEntry;
 
 class GetHabitReportBetweenDatesUseCaseTest {
 
-    @Test
-    void givenDateRangeWhenExecuteThenQueryCurrentAndPreviousRanges() {
-        DateRange currentRange = DateRange.of(
-                LocalDate.of(2026, 5, 25),
-                LocalDate.of(2026, 5, 31));
+	@Test
+	void givenDateRangeWhenExecuteThenQueryCurrentAndPreviousRanges() {
+		DateRange currentRange = DateRange.of(LocalDate.of(2026, 5, 25), LocalDate.of(2026, 5, 31));
+		DateRange previousRange = DateRange.of(LocalDate.of(2026, 5, 18), LocalDate.of(2026, 5, 24));
+		SpyHabitEntryRepository entryRepository = new SpyHabitEntryRepository();
+		HabitRepository habitRepository = new StubHabitRepository(List.of());
 
-        DateRange previousRange = DateRange.of(
-                LocalDate.of(2026, 5, 18),
-                LocalDate.of(2026, 5, 24));
+		GetHabitReportBetweenDatesUseCase useCase = new GetHabitReportBetweenDatesUseCase(entryRepository,
+				habitRepository);
 
-        SpyHabitEntryRepository repository = new SpyHabitEntryRepository();
+		useCase.execute(currentRange);
 
-        GetHabitReportBetweenDatesUseCase useCase = new GetHabitReportBetweenDatesUseCase(repository);
+		assertEquals(List.of(currentRange, previousRange), entryRepository.queriedRanges());
+	}
 
-        useCase.execute(currentRange);
+	@Test
+	void givenTrackingStartDateWhenExecuteThenIgnorePreviousDaysBeforeTrackingStarted() {
+		DateRange currentRange = DateRange.of(LocalDate.of(2026, 5, 25), LocalDate.of(2026, 5, 31));
+		DateRange previousRange = DateRange.of(LocalDate.of(2026, 5, 18), LocalDate.of(2026, 5, 24));
+		SpyHabitEntryRepository entryRepository = new SpyHabitEntryRepository();
+		Habit sleep = new Habit(HabitId.of("Sleep-id"), "Sleep", HabitCadence.DAILY, true);
+		HabitRepository habitRepository = new StubHabitRepository(List.of(sleep));
+		entryRepository.earliestEntryDate = Optional.of(LocalDate.of(2026, 5, 22));
+		entryRepository.entriesByRange.put(previousRange,
+				Map.of(new EntryKey(LocalDate.of(2026, 5, 22), sleep.id()), new StoredEntry(3.0, "")));
+		entryRepository.entriesByRange.put(currentRange,
+				Map.of(new EntryKey(LocalDate.of(2026, 5, 25), sleep.id()), new StoredEntry(3.0, "")));
 
-        assertEquals(List.of(currentRange, previousRange), repository.queriedRanges());
-    }
+		GetHabitReportBetweenDatesUseCase useCase = new GetHabitReportBetweenDatesUseCase(entryRepository,
+				habitRepository);
 
-    @Test
-    void givenTrackingStartDateWhenExecuteThenIgnorePreviousDaysBeforeTrackingStarted() {
-        DateRange currentRange = DateRange.of(
-                LocalDate.of(2026, 5, 25),
-                LocalDate.of(2026, 5, 31));
+		HabitReport report = useCase.execute(currentRange);
 
-        DateRange previousRange = DateRange.of(
-                LocalDate.of(2026, 5, 18),
-                LocalDate.of(2026, 5, 24));
+		HabitSummaryRow row = report.summary().stream().filter(summaryRow -> summaryRow.habitName().equals("Sleep"))
+				.findFirst().orElseThrow();
 
-        SpyHabitEntryRepository repository = new SpyHabitEntryRepository();
-        repository.earliestEntryDate = Optional.of(LocalDate.of(2026, 5, 22));
-        repository.entriesByRange.put(
-                previousRange,
-                Map.of(
-                        new EntryKey(LocalDate.of(2026, 5, 22), "Sleep"),
-                        new StoredEntry(3.0, "")));
-        repository.entriesByRange.put(
-                currentRange,
-                Map.of(
-                        new EntryKey(LocalDate.of(2026, 5, 25), "Sleep"),
-                        new StoredEntry(3.0, "")));
+		assertEquals(1.0, row.previousPeriodScore(), 0.000001);
+		assertEquals(1, row.previousRecordedDays());
+		assertEquals(2, row.previousMissingDays());
+	}
 
-        GetHabitReportBetweenDatesUseCase useCase = new GetHabitReportBetweenDatesUseCase(repository);
+	private static class SpyHabitEntryRepository implements HabitEntryRepository {
+		private final List<DateRange> queriedRanges = new ArrayList<>();
+		private final Map<DateRange, Map<EntryKey, StoredEntry>> entriesByRange = new HashMap<>();
+		private Optional<LocalDate> earliestEntryDate = Optional.empty();
 
-        HabitReport report = useCase.execute(currentRange);
+		@Override
+		public Map<EntryKey, StoredEntry> findEntriesBetweenDates(LocalDate startDate, LocalDate endDate) {
 
-        HabitSummaryRow row = report.summary().stream()
-                .filter(summaryRow -> summaryRow.habit().equals("Sleep"))
-                .findFirst()
-                .orElseThrow();
+			DateRange range = DateRange.of(startDate, endDate);
+			queriedRanges.add(range);
 
-        assertEquals(1.0, row.previousPeriodScore(), 0.000001);
-        assertEquals(1, row.previousRecordedDays());
-        assertEquals(2, row.previousMissingDays());
-    }
+			return entriesByRange.getOrDefault(range, Map.of());
+		}
 
-    private static class SpyHabitEntryRepository implements HabitEntryRepository {
-        private final List<DateRange> queriedRanges = new ArrayList<>();
-        private final Map<DateRange, Map<EntryKey, StoredEntry>> entriesByRange = new HashMap<>();
-        private Optional<LocalDate> earliestEntryDate = Optional.empty();
+		@Override
+		public Map<HabitId, StoredEntry> findEntriesByDate(LocalDate date) {
+			throw new UnsupportedOperationException();
+		}
 
-        @Override
-        public Map<EntryKey, StoredEntry> findEntriesBetweenDates(
-                LocalDate startDate,
-                LocalDate endDate) {
+		@Override
+		public Optional<StoredEntry> findEntry(LocalDate date, HabitId habitId) {
+			throw new UnsupportedOperationException();
+		}
 
-            DateRange range = DateRange.of(startDate, endDate);
-            queriedRanges.add(range);
+		@Override
+		public boolean createEntry(LocalDate date, HabitId habitId, StoredEntry entry) {
+			throw new UnsupportedOperationException();
+		}
 
-            return entriesByRange.getOrDefault(range, Map.of());
-        }
+		@Override
+		public boolean updateEntry(LocalDate date, HabitId habitId, StoredEntry entry) {
+			throw new UnsupportedOperationException();
+		}
 
-        @Override
-        public Map<HabitId, StoredEntry> findEntriesByDate(LocalDate date) {
-            throw new UnsupportedOperationException();
-        }
+		@Override
+		public List<HabitScoringGuide> findScoringGuidesBetweenDates(LocalDate startDate, LocalDate endDate) {
+			return List.of();
+		}
 
-        @Override
-        public Optional<StoredEntry> findEntry(LocalDate date, HabitId habitId) {
-            throw new UnsupportedOperationException();
-        }
+		@Override
+		public Optional<LocalDate> findEarliestEntryDate() {
+			return earliestEntryDate;
+		}
 
-        @Override
-        public boolean createEntry(LocalDate date, HabitId habitId, StoredEntry entry) {
-            throw new UnsupportedOperationException();
-        }
+		List<DateRange> queriedRanges() {
+			return queriedRanges;
+		}
+	}
 
-        @Override
-        public boolean updateEntry(LocalDate date, HabitId habitId, StoredEntry entry) {
-            throw new UnsupportedOperationException();
-        }
+	private static class StubHabitRepository implements HabitRepository {
 
-        @Override
-        public List<HabitScoringGuide> findScoringGuidesBetweenDates(
-                LocalDate startDate, LocalDate endDate) {
-            return List.of();
-        }
+		private final List<Habit> habits;
 
-        @Override
-        public Optional<LocalDate> findEarliestEntryDate() {
-            return earliestEntryDate;
-        }
+		StubHabitRepository(List<Habit> habits) {
+			this.habits = List.copyOf(habits);
+		}
 
-        List<DateRange> queriedRanges() {
-            return queriedRanges;
-        }
-    }
+		@Override
+		public List<Habit> findAll() {
+			return habits;
+		}
+
+		@Override
+		public boolean create(Habit habit) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public boolean setActive(HabitId habitId, boolean active) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public RenameResult rename(HabitId habitId, String name) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public boolean reorder(List<HabitId> habitIds) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public boolean setScoringGuide(HabitId habitId, String scoringGuide) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public Optional<Habit> findById(HabitId id) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public List<Habit> findActive() {
+			throw new UnsupportedOperationException();
+		}
+	}
 }

@@ -159,12 +159,12 @@ class SqliteHabitRepositoryTest {
         assertEquals(habit.id(), context.habits().getFirst().habitId());
         assertEquals("Rest", context.habits().getFirst().habitName());
         assertEquals(Optional.of(entry), context.habits().getFirst().entry());
-        var report = new GetHabitReportBetweenDatesUseCase(entries).execute(DateRange.of(date, date));
-        assertEquals("Rest", report.entries().getFirst().habit());
+        var report = new GetHabitReportBetweenDatesUseCase(entries, repository).execute(DateRange.of(date, date));
+        assertEquals("Rest", report.entries().getFirst().habitName());
         assertEquals(0.0, report.entries().getFirst().score());
         assertEquals("Tired", report.entries().getFirst().note());
         assertEquals(1, report.summary().size());
-        assertEquals("Rest", report.summary().getFirst().habit());
+        assertEquals("Rest", report.summary().getFirst().habitName());
         assertEquals(2.0, report.summary().getFirst().previousPeriodScore());
     }
 

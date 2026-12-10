@@ -1,7 +1,7 @@
 package com.raposo.habittracker.application.report;
 
 public record HabitSummaryRow(
-                String habit,
+                String habitName,
                 double previousPeriodScore,
                 double currentPeriodScore,
                 double delta,
